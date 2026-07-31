@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HANDCRAFT – 3D Gesture Particle Engine</title>
+  <meta name="description"
+    content="Control stunning 3D particle formations with hand gestures. Morph shapes, pick colors, rotate freely." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- ═══════ LOADING SCREEN ═══════ -->
+  <div id="loading-screen">
+    <div class="loader-content">
+      <div class="loader-orb">
+        <div class="orb-ring ring-1"></div>
+        <div class="orb-ring ring-2"></div>
+        <div class="orb-ring ring-3"></div>
+        <div class="orb-core"></div>
+      </div>
+      <h1 class="loader-title">HAND<span>CRAFT</span></h1>
+      <p class="loader-subtitle" id="loader-status">Initializing Neural Mesh…</p>
+      <div id="loader-error" class="loader-error hidden">
+        <p id="loader-error-msg"></p>
+        <button id="retry-btn" onclick="location.reload()">Retry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ MAIN APP ═══════ -->
+  <div id="app" class="hidden">
+
+    <canvas id="three-canvas"></canvas>
+    <video id="webcam-video" autoplay muted playsinline></video>
+    <canvas id="webcam-canvas"></canvas>
+
+    <!-- Header HUD -->
+    <header id="hud-header">
+      <div class="hud-logo">HAND<span>CRAFT</span></div>
+      <div class="hud-formation">
+        <span class="hud-label">ACTIVE FORMATION</span>
+        <span id="formation-name" class="formation-name">SPHERE</span>
+      </div>
+    </header>
+
+    <!-- Gesture Legend (left side) -->
+    <div id="gesture-legend">
+      <div class="legend-item">
+        <span class="legend-dot dot-green"></span>
+        <span class="legend-key">MOVE</span>
+        <span class="legend-desc">TO <strong>ROTATE & COLOR</strong></span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot dot-pink"></span>
+        <span class="legend-key">PINCH</span>
+        <span class="legend-desc">TO <strong>MORPH SHAPE</strong></span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot dot-red"></span>
+        <span class="legend-key">FIST</span>
+        <span class="legend-desc">TO <strong>EXPAND RADIUS</strong></span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot dot-blue"></span>
+        <span class="legend-key">1 FINGER</span>
+        <span class="legend-desc">TO <strong>FREEZE MESH</strong></span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot dot-purple"></span>
+        <span class="legend-key">PEACE ✌</span>
+        <span class="legend-desc">TO <strong>NEXT SHAPE</strong></span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot dot-pink"></span>
+        <span class="legend-key">LOVE 🤟</span>
+        <span class="legend-desc">TO <strong>HEART SHAPE</strong></span>
+      </div>
+    </div>
+
+    <!-- Color Picker Panel -->
+    <div id="color-panel">
+      <div class="panel-title">COLOR THEME</div>
+      <div class="color-presets">
+        <button class="color-preset active" data-colors='["#ff44cc","#aa22ff","#4488ff"]' title="Neon Galaxy">
+          <span style="background: linear-gradient(135deg,#ff44cc,#aa22ff,#4488ff)"></span>
+        </button>
+        <button class="color-preset" data-colors='["#00ffcc","#00aaff","#0044ff"]' title="Cyber Teal">
+          <span style="background: linear-gradient(135deg,#00ffcc,#00aaff,#0044ff)"></span>
+        </button>
+        <button class="color-preset" data-colors='["#ff6600","#ff0066","#ffcc00"]' title="Solar Flare">
+          <span style="background: linear-gradient(135deg,#ff6600,#ff0066,#ffcc00)"></span>
+        </button>
+        <button class="color-preset" data-colors='["#00ff88","#88ff00","#00ffff"]' title="Matrix">
+          <span style="background: linear-gradient(135deg,#00ff88,#88ff00,#00ffff)"></span>
+        </button>
+        <button class="color-preset" data-colors='["#ffffff","#aaaaff","#8888cc"]' title="Ice Crystal">
+          <span style="background: linear-gradient(135deg,#ffffff,#aaaaff,#8888cc)"></span>
+        </button>
+        <button class="color-preset" data-colors='["#ff2222","#ff8800","#ffff00"]' title="Inferno">
+          <span style="background: linear-gradient(135deg,#ff2222,#ff8800,#ffff00)"></span>
+        </button>
+      </div>
+      <div class="custom-color-row">
+        <label class="hud-label" for="custom-color-1">CUSTOM</label>
+        <input type="color" id="custom-color-1" value="#ff44cc" />
+        <input type="color" id="custom-color-2" value="#aa22ff" />
+        <input type="color" id="custom-color-3" value="#4488ff" />
+        <button id="apply-custom-color" class="apply-btn">Apply</button>
+      </div>
+    </div>
+
+    <!-- FPS & Stats -->
+    <div id="stats-bar">
+      <span class="hud-label">FPS</span>
+      <span id="fps-counter" class="stat-val">--</span>
+      <span class="stat-sep">|</span>
+      <span class="hud-label">PARTICLES</span>
+      <span id="particle-count" class="stat-val">--</span>
+    </div>
+
+    <!-- Gesture Status (small) -->
+    <div id="gesture-status">
+      <span id="gesture-icon">🖐</span>
+      <span id="gesture-label">No Hand</span>
+    </div>
+
+    <!-- Hidden HUD elements for compatibility -->
+    <div style="display:none">
+      <span id="gesture-name"></span>
+      <span id="gesture-state"></span>
+      <span id="hand-icon"></span>
+      <span id="openness-fill"></span>
+      <span id="openness-val"></span>
+      <span id="rot-x"></span>
+      <span id="rot-y"></span>
+      <div id="planet-state-badge"><span id="planet-state-text"></span></div>
+    </div>
+
+    <!-- Webcam Fallback -->
+    <div id="cam-fallback" class="hidden">
+      <p>📷 Webcam unavailable — use mouse drag to rotate.</p>
+    </div>
+
+  </div>
+
+  <!-- ═══════ SCRIPTS ═══════ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+  <script src="main.js"></script>
+</body>
+
+</html>
